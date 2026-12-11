@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fusion HCI Testdrive program - how it works</title>
+  <style>
+    /* IBM Carbon design tokens (g10 theme, v11) */
+    :root {
+      --cds-background: #ffffff;
+      --cds-field: #f4f4f4;
+      --cds-border-strong: #8d8d8d;
+      --cds-border-subtle: #c6c6c6;
+      --cds-text-primary: #161616;
+      --cds-text-secondary: #525252;
+      --cds-text-helper: #6f6f6f;
+      --cds-interactive: #0f62fe;
+      --cds-interactive-hover: #0353e9;
+      --cds-interactive-active: #002d9c;
+      --cds-focus: #0f62fe;
+      --cds-header-bg: #161616;
+      --cds-header-text: #ffffff;
+      --cds-font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--cds-font);
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0.16px;
+      color: var(--cds-text-primary);
+      background: var(--cds-background);
+    }
+
+    .header {
+      height: 48px;
+      background: var(--cds-header-bg);
+      color: var(--cds-header-text);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .header .ibm-logo {
+      height: 32px;
+      width: auto;
+    }
+
+    .header .title {
+      flex: 1;
+    }
+
+    .header .irent-logo {
+      height: 40px;
+      width: auto;
+    }
+
+    #request {
+      /* 80px spacer + room to keep the last rows of the config table visible */
+      scroll-margin-top: 280px;
+    }
+
+    .content {
+      max-width: 672px;
+      margin: 0 auto;
+      padding: 48px 16px 32px;
+    }
+
+    h1,
+    .heading {
+      font-size: 28px;
+      line-height: 36px;
+      font-weight: 400;
+      margin: 0 0 16px;
+      letter-spacing: 0;
+    }
+
+    .helper {
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.32px;
+      color: var(--cds-text-helper);
+      margin: 0;
+    }
+
+    .section {
+      margin-top: 32px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.32px;
+      color: var(--cds-text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .field label .required {
+      color: var(--cds-text-primary);
+    }
+
+    .field input,
+    .field textarea {
+      font: inherit;
+      font-size: 14px;
+      color: var(--cds-text-primary);
+      background: var(--cds-field);
+      border: 0;
+      border-bottom: 1px solid var(--cds-border-strong);
+      border-radius: 0;
+      outline: none;
+      padding: 0 16px;
+      height: 40px;
+      width: 100%;
+    }
+
+    .field textarea {
+      height: 72px;
+      padding: 8px 16px;
+      resize: vertical;
+    }
+
+    .field textarea.auto-grow {
+      field-sizing: content;
+      min-height: 72px;
+      resize: none;
+      overflow: hidden;
+    }
+
+    .field input[readonly] {
+      color: var(--cds-text-secondary);
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .plan textarea:focus {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: -2px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      flex-shrink: 0;
+      accent-color: var(--cds-interactive);
+      cursor: pointer;
+    }
+
+    .checkbox-row label {
+      cursor: pointer;
+    }
+
+    .checkbox-row .note,
+    #preview {
+      color: #ff832b;
+      font-weight: 600;
+    }
+
+    #message {
+      color: #ff832b;
+      font-weight: 600;
+    }
+
+    .checkbox-row .other-text {
+      flex: 1;
+    }
+
+    .checkbox-row .other-text input {
+      width: 100%;
+      height: 40px;
+      padding: 0 16px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--cds-text-primary);
+      background: var(--cds-field);
+      border: 0;
+      border-bottom: 1px solid var(--cds-border-strong);
+      border-radius: 0;
+      outline: none;
+    }
+
+    .plan {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: start;
+      margin-bottom: 8px;
+    }
+
+    .plan textarea {
+      font: inherit;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--cds-text-primary);
+      background: var(--cds-field);
+      border: 0;
+      border-bottom: 1px solid var(--cds-border-strong);
+      border-radius: 0;
+      outline: none;
+      padding: 8px 16px;
+      width: 100%;
+      min-height: 40px;
+      field-sizing: content;
+      resize: vertical;
+      overflow: hidden;
+    }
+
+    .plan .plan-head {
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.32px;
+      color: var(--cds-text-secondary);
+    }
+
+    .plan-actions {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .button-secondary {
+      height: 40px;
+      margin-top: 8px;
+      padding: 0 16px;
+      background: transparent;
+      color: var(--cds-interactive);
+      border: 1px solid var(--cds-interactive);
+      border-radius: 0;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .button-secondary:hover {
+      background: var(--cds-interactive-hover);
+      color: #ffffff;
+    }
+
+    .button-secondary:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: 2px;
+    }
+
+    .plan-add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      margin-top: 8px;
+      background: var(--cds-interactive);
+      color: #ffffff;
+      border: 0;
+      border-radius: 0;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .plan-add:hover {
+      background: var(--cds-interactive-hover);
+    }
+
+    .plan-add:active {
+      background: var(--cds-interactive-active);
+    }
+
+    .plan-add:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: 2px;
+    }
+
+    .example {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--cds-border-subtle);
+    }
+
+    .example table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--cds-text-secondary);
+    }
+
+    .example th,
+    .example td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--cds-border-subtle);
+      vertical-align: top;
+    }
+
+    .example a {
+      color: var(--cds-interactive);
+    }
+
+    .actions {
+      margin-top: 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .actions .side-label {
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.32px;
+      color: var(--cds-text-helper);
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 128px;
+      height: 48px;
+      padding: 14px 16px;
+      background: var(--cds-interactive);
+      color: #ffffff;
+      border: 0;
+      border-radius: 0;
+      font: inherit;
+      font-size: 14px;
+      letter-spacing: 0.16px;
+      cursor: pointer;
+    }
+
+    .button:hover {
+      background: var(--cds-interactive-hover);
+    }
+
+    .button:disabled {
+      background: #c6c6c6;
+      color: #8d8d8d;
+      cursor: not-allowed;
+    }
+
+    .verify {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .verify input[type="range"] {
+      width: 180px;
+      accent-color: var(--cds-interactive);
+      cursor: pointer;
+    }
+
+    .button:active {
+      background: var(--cds-interactive-active);
+    }
+
+    .button:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: 2px;
+    }
+
+    .preview {
+      margin-top: 16px;
+    }
+
+    .status {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .status img {
+      display: block;
+      width: 350px;
+      height: 80px;
+    }
+
+    /* Equal space above and below, so the logos sit exactly midway between the two headers. */
+    .logo-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      margin: 80px 0;
+    }
+
+    .previews-title {
+      margin: 24px 0 0;
+      text-align: center;
+    }
+
+    .logo-divider img {
+      height: 43px;
+      width: auto;
+    }
+
+    /* Wider than the 672px text column so that the three 168px-high previews fit in one row. */
+    .previews {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(720px, calc(100vw - 32px));
+    }
+
+    .previews .thumb {
+      position: relative;
+      display: block;
+      line-height: 0;
+    }
+
+    .previews img {
+      height: 168px;
+      width: auto;
+      border: 1px solid var(--cds-border-subtle);
+      cursor: zoom-in;
+    }
+
+    /* "Click to enlarge" badge: always visible, turns blue on hover */
+    .previews .thumb::after {
+      content: "Click to enlarge";
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.32px;
+      color: #ffffff;
+      background: rgba(22, 22, 22, 0.8);
+      pointer-events: none;
+    }
+
+    .previews .thumb:hover::after {
+      background: var(--cds-interactive);
+    }
+
+    .previews .thumb:hover img {
+      border-color: var(--cds-interactive);
+      outline: 2px solid var(--cds-interactive);
+    }
+
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(22, 22, 22, 0.6);
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+
+    #lightbox.open {
+      display: flex;
+    }
+
+    #lightbox img {
+      /* 100% size, only reduced when the window is smaller than the image */
+      max-width: 96vw;
+      max-height: 96vh;
+      width: auto;
+      height: auto;
+      background: #ffffff;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Rack configuration table: text matches .helper (12px / 16px / regular) */
+    .config-title {
+      text-align: center;
+    }
+
+    table.config {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      letter-spacing: 0.32px;
+    }
+
+    table.config td {
+      border-bottom: 1px solid var(--cds-border-subtle);
+      padding: 8px 12px;
+      vertical-align: middle;
+    }
+
+    table.config tr:first-child td {
+      border-top: 1px solid var(--cds-border-subtle);
+    }
+
+    table.config td.cat {
+      background: #edf5ff;
+      color: #002d9c;
+      text-transform: uppercase;
+      width: 12%;
+    }
+
+    table.config td.sum {
+      color: var(--cds-interactive);
+      width: 22%;
+    }
+
+    table.config td.none {
+      color: #da1e28;
+      width: 22%;
+    }
+
+    table.config tr.sub td {
+      border-top: 1px dashed var(--cds-border-subtle);
+    }
+
+    table.config .tag {
+      display: inline-block;
+      background: var(--cds-interactive);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 0 7px;
+      margin-right: 6px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    table.config .opt {
+      color: var(--cds-text-secondary);
+    }
+
+
+    footer {
+      margin-top: 48px;
+      padding: 16px 0 0;
+      border-top: 1px solid var(--cds-border-subtle);
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.32px;
+      color: var(--cds-text-helper);
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <img class="ibm-logo" src="IBM%208-bar%20logo%20grey_vector.svg" alt="IBM">
+    <span class="title">Fusion HCI Testdrive program: <a href="#request" style="color: inherit; text-decoration: underline;">Request</a></span>
+    <img class="irent-logo" src="iRent%20on-black.png" alt="iRENT">
+  </header>
+
+  <main class="content">
+    <section>
+      <div class="previews">
+        <span class="thumb"><img src="fusion-on-wheels.jpg" width="829" height="844" alt="Fusion on wheels"
+            data-full></span>
+        <span class="thumb"><img src="process-infographic.png" width="1200" height="580" alt="The PoC rack cycle"
+            data-full></span>
+        <span class="thumb"><img src="travel-halfrack.jpg" width="696" height="844"
+            alt="Fusion HCI half-height rack on a EURO palette" data-full></span>
+      </div>
+      <h2 class="heading previews-title">Fusion HCI Testdrive program - how it works</h2>
+    </section>
+
+    <div class="logo-divider">
+      <img src="iRent%20on-white.png" alt="iRENT IT systems | Circular IT group">
+      <img src="IBM%208-bar%20logo%20grey_vector.svg" alt="IBM">
+    </div>
+    <section id="rack-config">
+      <h2 class="heading config-title">Fusion HCI Testdrive rack configuration</h2>
+      <table class="config">
+        <tr>
+          <td class="cat">Control nodes</td>
+          <td><span class="tag">3&times;</span>9155-C10 control node (1U)<br>32 cores, 256 GB RAM (16&times; 16 GB
+            DDR5)<br>2&times; 7.68 TB NVMe PCIe 5.0 (AJT4)</td>
+          <td class="sum">96 cores<br>768 GB RAM</td>
+        </tr>
+        <tr>
+          <td class="cat">Worker nodes</td>
+          <td><span class="tag">3&times;</span>9155-C14 storage node (1U)<br>64 cores, 1 TB RAM (16&times; 64 GB
+            DDR5)<br>2&times; 7.68 TB NVMe PCIe 5.0 (AJT4); 1&times; 1.6 TB NVMe (AKBD)</td>
+          <td class="sum">192 cores<br>3 TB RAM</td>
+        </tr>
+        <tr>
+          <td class="cat">GPU node</td>
+          <td><span class="tag">1&times;</span>9155-G04 GPU server (3U)<br>
+            Two GPU banks, each with 1, 2 or 4 GPUs<br>
+            <span class="opt">GPU choice: NVIDIA RTX Pro 6000 or NVIDIA H200</span>
+          </td>
+          <td class="none">GPUs installed: 0<br>-special approval-</td>
+        </tr>
+        <tr>
+          <td class="cat" rowspan="2">Storage</td>
+          <td><span class="tag">12&times;</span>7.68 TB NVMe PCIe 5.0 (AJT4), 2 in each C10 and C14 node</td>
+          <td class="sum">30.72 TB usable</td>
+        </tr>
+        <tr class="sub">
+          <td><span class="tag">3&times;</span>1.6 TB NVMe drive (AKBD), 1 in each C14 node, for HCP tests</td>
+          <td class="sum">1.6 TB for metadata</td>
+        </tr>
+        <tr>
+          <td class="cat" rowspan="3">Network &amp; rack</td>
+          <td><span class="tag">2&times;</span>9155-S05 200GbE high-speed switch</td>
+          <td class="sum" rowspan="2">200GbE fabric<br>1GbE management</td>
+        </tr>
+        <tr class="sub">
+          <td><span class="tag">2&times;</span>9155-S04 1GbE management switch</td>
+        </tr>
+        <tr class="sub">
+          <td><span class="tag">1&times;</span>24U half-height transport rack, fixed to a Euro pallet</td>
+          <td class="sum">1.2m &times; 0.8m, 400kg</td>
+        </tr>
+        <tr>
+          <td class="cat" rowspan="2">Mgmt</td>
+          <td colspan="2"><span class="tag">1&times;</span>9155-B01 service node (1U): Rack service node for Fusion HCI
+            installation / monitoring</td>
+        </tr>
+        <tr class="sub">
+          <td colspan="2"><span class="tag">1&times;</span>Lenovo 1U bastion server with simplified layer 3 network
+            connectivity through NAT, making layer 2 (MAC-) connectivity optional. On-board registry mirror and DNS.
+          </td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- Same distance as the logo divider above -->
+    <div style="height: 80px;"></div>
+
+
+
+    <h1 id="request">Fusion HCI Testdrive request for Mainland Europe</h1>
+    <p class="helper">Complete the request, send to iRENT for review. You may save and reload at any time.<br>
+      iRENT and IBM will come back to you shortly - allow a few days for sorting it out.</p>
+
+    <section class="section" id="fields"></section>
+
+    <section class="section">
+      <div class="checkbox-row">
+        <input id="ce-support" type="checkbox">
+        <label for="ce-support">Please provide EMEA Client Engineering PoC support, as no dedicated techseller is
+          available.</label>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="field">
+        <label for="comment">Comment for iRENT</label>
+        <textarea id="comment" class="auto-grow" rows="2"></textarea>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="heading" style="padding-top: 16px;">Test cases you intend to run</h2>
+      <div id="test-cases"></div>
+    </section>
+
+    <section class="section">
+      <h2 class="heading">Test plan</h2>
+      <p class="helper">Define non-trivial testing steps and a clear scope for each step. Empty rows are not included in
+        the mail.</p>
+      <div class="plan" style="margin-top: 16px;">
+        <span class="plan-head">Test step</span>
+        <span class="plan-head">Execution details</span>
+        <span class="plan-head">Success criteria definition</span>
+      </div>
+      <div id="plan-rows"></div>
+      <div class="plan-actions">
+        <button id="plan-add" class="plan-add" type="button" aria-label="Add test step row">+</button>
+        <button id="save-form" class="button-secondary" type="button">Save form for later</button>
+        <button id="restore-form" class="button-secondary" type="button">Restore saved form</button>
+      </div>
+    </section>
+
+    <section class="example">
+      <p class="helper">Example test plan for your inspiration.</p>
+      <div class="example" style="border: 0; padding: 0; margin-top: 8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Test step</th>
+              <th>Execution details</th>
+              <th>Success criteria definition</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Connect Fusion HCI as a VM migration receiver</td>
+              <td>Prepare migration to a destination namespace¹</td>
+              <td>Migration toolkit connects; targets can be defined</td>
+            </tr>
+            <tr>
+              <td>Migrate a VM from vSphere provider</td>
+              <td>Initiate a VM migration to an isolated namespace¹</td>
+              <td>Migrated VM is startable, connectable, and data is intact</td>
+            </tr>
+            <tr>
+              <td>Copy a VM using volume cloning</td>
+              <td>Create VM and PVC clone snapshot²</td>
+              <td>Copied VM is startable and data consistent</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="helper" style="margin-top: 8px;">
+        ¹ inspired from steps described here: <a
+          href="https://www.ibm.com/docs/en/fusion-hci-systems/latest?topic=virtualization-migrating-vms-from-vmware-vsphere-openshift">IBM
+          Fusion HCI VM Migration</a><br>
+        ² inspired from: <a
+          href="https://www.ibm.com/docs/en/fusion-hci-systems/latest?topic=virtualization-creating-virtual-machine-by-using-clone-pvc">IBM
+          Fusion VM creation using Clone PVC</a>
+      </p>
+    </section>
+
+    <section class="section">
+      <h2 class="heading">Send request to iRENT</h2>
+      <p id="js-note" class="helper" style="margin-top: 8px; color: #da1e28;">Please enable Javascript for this to work.</p>
+      <script>document.getElementById("js-note").remove();</script>
+      <div class="actions" style="margin-top: 16px;">
+        <div class="verify">
+          <label for="verify-slider" class="side-label">Slide to verify you are human</label>
+          <input id="verify-slider" type="range" min="0" max="100" value="0" autocomplete="off">
+        </div>
+        <button id="send" class="button" type="button" disabled autocomplete="off">Prepare to send...</button>
+        <span class="side-label">This will create a draft email in your mail client.</span>
+      </div>
+    </section>
+    <p id="preview" class="helper preview"></p>
+    <p id="message" class="helper preview" role="alert"></p>
+
+    <div id="status" class="status">
+      <img id="status-img" alt="Mail created, please send">
+      <p class="helper" style="margin-top: 8px;">Or click this link: <a id="mail-link" href="#">Open mail draft</a></p>
+    </div>
+  </main>
+
+  <footer>Made with IBM Bob</footer>
+
+  <div id="lightbox"><img alt=""></div>
+
+  <script>
+    // Banner shown after the mail draft is created.
+    const BANNER_SRC = "status-ok.png";
+
+    // Limit applies to the full encoded mailto: URL (recipients, subject and body), in bytes.
+    const MAILTO_LIMIT = 1990;
+    const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // Mandatory fields, test-case check and test-plan check. Set to false to disable all three.
+    const MANDATORY_FIELDS = true;
+
+    // key: short name used in the mail body. label: text shown on the form. required: mandatory when MANDATORY_FIELDS is on.
+    const FIELDS = [
+      { id: "opp-number", key: "ISC", label: "ISC opportunity number", type: "text", placeholder: "Enter opportunity number", required: true },
+      { id: "opp-url", key: "URL", label: "ISC opportunity URL", type: "text", placeholder: "https://ibmsc.lightning.force.com/lightning/r/Opportunity/<insert_ISCnr_here>/view", required: true },
+      { id: "start-date", key: "Start", label: "Earliest start date", type: "date", required: true },
+      { id: "return-date", key: "Return", label: "Latest return date (start date + 28 days)", type: "date", readonly: true, required: false },
+      { id: "bp-name", key: "BP", label: "Business partner name (if involved)", type: "text", placeholder: "Enter name, company name, country", required: false },
+      { id: "bp-email", key: "BPmail", label: "Business partner email (if involved)", type: "email", placeholder: "name@partner.com", required: false, email: true },
+      { id: "seller-name", key: "IBMer", label: "Responsible IBM seller / case owner", type: "text", placeholder: "Enter name", required: true },
+      { id: "seller-email", key: "IBMmail", label: "Responsible IBM seller email", type: "email", placeholder: "seller@ibm.com", required: true, email: true },
+      { id: "client-name", key: "Client", label: "Client contact name", type: "text", placeholder: "Enter name", required: true },
+      { id: "client-email", key: "ClientMail", label: "Client contact email (for logistics communication)", type: "email", placeholder: "name@client.com", required: true, email: true },
+      { id: "delivery", key: "Adr", label: "Fusion HCI delivery address", type: "textarea", placeholder: "Building, gate, street, city, country where the Fusion HCI Testdrive rack will be expected", required: false },
+      { id: "tech-coverage", key: "TechMail", label: "IBM or BP technical PoC coverage", type: "email", placeholder: "techseller@ibm.com", required: true, email: true }
+    ];
+
+    const TEST_CASES = [
+      { id: "tc-1", label: "OpenShift containerization for application modernization" },
+      { id: "tc-2", label: "OpenShift virtualization: migration and management of VMs" },
+      { id: "tc-3", label: "Fusion automation of external nodes through Control Tower" },
+      { id: "tc-4", label: "Application-aware backup automation with hub and spokes" },
+      { id: "tc-5", label: "Sovereign AI with IBM watsonx and IBM Bob on-premises", note: "GPUs available in 1H2027" }
+    ];
+
+    const PLAN_START_ROWS = 2;
+    let planRowCount = 0;
+
+    function fieldValue(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function isChecked(id) {
+      return document.getElementById(id).checked;
+    }
+
+    function addField(parent, f) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "field";
+
+      const label = document.createElement("label");
+      label.htmlFor = f.id;
+      label.textContent = f.label;
+      if (MANDATORY_FIELDS && f.required) {
+        const star = document.createElement("span");
+        star.className = "required";
+        star.textContent = " *";
+        label.appendChild(star);
+      }
+
+      const input = document.createElement(f.type === "textarea" ? "textarea" : "input");
+      input.id = f.id;
+      if (f.type !== "textarea") input.type = f.type;
+      if (f.placeholder) input.placeholder = f.placeholder;
+      if (f.readonly) input.readOnly = true;
+      if (MANDATORY_FIELDS && f.required && !f.readonly) input.required = true;
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(input);
+      parent.appendChild(wrapper);
+    }
+
+    FIELDS.forEach(function (f) {
+      addField(document.getElementById("fields"), f);
+    });
+
+    const testCaseContainer = document.getElementById("test-cases");
+    TEST_CASES.forEach(function (t) {
+      const row = document.createElement("div");
+      row.className = "checkbox-row";
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = t.id;
+
+      const label = document.createElement("label");
+      label.htmlFor = t.id;
+      label.textContent = t.label;
+
+      row.appendChild(box);
+      row.appendChild(label);
+      if (t.note) {
+        const note = document.createElement("span");
+        note.className = "note";
+        note.textContent = t.note;
+        label.appendChild(document.createElement("br"));
+        label.appendChild(note);
+      }
+      testCaseContainer.appendChild(row);
+    });
+
+    const otherRow = document.createElement("div");
+    otherRow.className = "checkbox-row";
+    const otherBox = document.createElement("input");
+    otherBox.type = "checkbox";
+    otherBox.id = "tc-other";
+    const otherLabel = document.createElement("label");
+    otherLabel.htmlFor = "tc-other";
+    otherLabel.textContent = "Other, please explain:";
+    const otherText = document.createElement("span");
+    otherText.className = "other-text";
+    const otherInput = document.createElement("input");
+    otherInput.type = "text";
+    otherInput.id = "tc-other-text";
+    otherInput.placeholder = "Describe the test case";
+    otherText.appendChild(otherInput);
+    otherRow.appendChild(otherBox);
+    otherRow.appendChild(otherLabel);
+    otherRow.appendChild(otherText);
+    testCaseContainer.appendChild(otherRow);
+
+    // Fallback for browsers without field-sizing: grow the cell to fit its text.
+    function growTextarea(el) {
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + "px";
+    }
+
+    function addPlanRow() {
+      planRowCount++;
+      const i = planRowCount;
+      const row = document.createElement("div");
+      row.className = "plan";
+      row.dataset.row = String(i);
+      ["step", "exec", "success"].forEach(function (kind) {
+        const input = document.createElement("textarea");
+        input.rows = 1;
+        input.id = "plan-" + kind + "-" + i;
+        input.placeholder = kind === "step" ? "Test description" : kind === "exec" ? "Describe the test step" : "Measurable outcome";
+        input.addEventListener("input", function () { growTextarea(input); });
+        row.appendChild(input);
+      });
+      document.getElementById("plan-rows").appendChild(row);
+    }
+
+    for (let i = 0; i < PLAN_START_ROWS; i++) {
+      addPlanRow();
+    }
+    document.getElementById("plan-add").addEventListener("click", addPlanRow);
+
+    // Saved form lives in a cookie named irent_form, valid for about 6 months (182 days).
+    const SAVE_COOKIE = "irent_form";
+    const SAVE_MAX_AGE = 60 * 60 * 24 * 182;
+
+    function collectFormState() {
+      const values = {};
+      document.querySelectorAll("#fields input, #fields textarea, #comment, #opp-url").forEach(function (el) {
+        values[el.id] = el.value;
+      });
+      const checks = {};
+      document.querySelectorAll("input[type=checkbox]").forEach(function (el) {
+        checks[el.id] = el.checked;
+      });
+      const plan = Array.from(document.querySelectorAll("#plan-rows .plan")).map(function (row) {
+        return Array.from(row.querySelectorAll("textarea")).map(function (el) { return el.value; });
+      });
+      return { savedAt: new Date().toISOString(), values: values, checks: checks, plan: plan };
+    }
+
+    function applyFormState(state) {
+      Object.keys(state.values).forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && !el.readOnly) el.value = state.values[id];
+      });
+      Object.keys(state.checks).forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.checked = state.checks[id];
+      });
+      document.getElementById("plan-rows").innerHTML = "";
+      planRowCount = 0;
+      const rows = state.plan.length ? state.plan : [["", "", ""], ["", "", ""]];
+      rows.forEach(function (cells, idx) {
+        addPlanRow();
+        const i = planRowCount;
+        ["step", "exec", "success"].forEach(function (kind, c) {
+          document.getElementById("plan-" + kind + "-" + i).value = cells[c] || "";
+        });
+      });
+      update();
+    }
+
+    function readCookie(name) {
+      const prefix = name + "=";
+      const part = document.cookie.split("; ").find(function (c) { return c.indexOf(prefix) === 0; });
+      return part ? decodeURIComponent(part.slice(prefix.length)) : "";
+    }
+
+    document.getElementById("save-form").addEventListener("click", function () {
+      const button = this;
+      const state = collectFormState();
+      document.cookie = SAVE_COOKIE + "=" + encodeURIComponent(JSON.stringify(state)) +
+        "; max-age=" + SAVE_MAX_AGE + "; path=/; SameSite=Strict";
+      button.textContent = "Form saved";
+      setTimeout(function () { button.textContent = "Save form for later"; }, 8000);
+    });
+
+    document.getElementById("restore-form").addEventListener("click", function () {
+      const raw = readCookie(SAVE_COOKIE);
+      if (!raw) {
+        setMessage("No saved form found.");
+        return;
+      }
+      const state = JSON.parse(raw);
+      const when = new Date(state.savedAt).toLocaleString();
+      if (window.confirm("Restore the form saved on " + when + "? Current entries will be replaced.")) {
+        applyFormState(state);
+        setMessage("");
+      }
+    });
+
+    const commentField = document.getElementById("comment");
+    commentField.addEventListener("input", function () { growTextarea(commentField); });
+
+    // Value is ISO (yyyy-mm-dd); the date input displays it in the same format as the start date.
+    function updateReturnDate() {
+      const start = fieldValue("start-date");
+      if (!start) {
+        document.getElementById("return-date").value = "";
+        return;
+      }
+      const d = new Date(start + "T00:00:00");
+      d.setDate(d.getDate() + 28);
+      const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      document.getElementById("return-date").value = iso;
+    }
+
+    // Business partner fields and delivery address are optional and may stay empty.
+    // Short keys keep the mail within MAILTO_LIMIT. Test steps are listed without keys.
+    function buildBody() {
+      const lines = FIELDS.map(function (f) {
+        return f.key + ": " + (fieldValue(f.id) || "-");
+      });
+
+      lines.push("CE-EMEA: " + (isChecked("ce-support") ? "Yes" : "No"));
+
+      const cases = TEST_CASES.filter(function (t) {
+        return isChecked(t.id);
+      }).map(function (t) {
+        return t.label;
+      });
+      if (isChecked("tc-other")) {
+        cases.push("Other: " + (fieldValue("tc-other-text") || "-"));
+      }
+      lines.push("Goal: " + (cases.join(" | ") || "-"));
+      lines.push("Comment: " + (fieldValue("comment") || "-"));
+
+      const rows = document.querySelectorAll("#plan-rows .plan");
+      rows.forEach(function (row) {
+        const i = row.dataset.row;
+        const step = fieldValue("plan-step-" + i);
+        const exec = fieldValue("plan-exec-" + i);
+        const success = fieldValue("plan-success-" + i);
+        if (step || exec || success) {
+          lines.push("Plan: " + (step || "-"));
+          lines.push("How: " + (exec || "-"));
+          lines.push("Gate: " + (success || "-"));
+        }
+      });
+
+      return lines.join("\r\n");
+    }
+
+    // Helper for buildMailto().
+    function loadTemplate(img) {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+      const samples = [];
+      for (let i = 0; i < px.length; i += 4) {
+        samples.push(px[i] & 1, px[i + 1] & 1, px[i + 2] & 1);
+      }
+
+      let len = 0;
+      for (let i = 0; i < 16; i++) len = (len << 1) | samples[i];
+
+      const bytes = new Uint8Array(len);
+      for (let j = 0; j < len; j++) {
+        let v = 0;
+        for (let i = 0; i < 8; i++) v = (v << 1) | samples[16 + j * 8 + i];
+        bytes[j] = v;
+      }
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    // Preloaded on page load so it is ready when the user clicks.
+    const statusPreload = new Image();
+    statusPreload.addEventListener("load", updatePreview);
+    statusPreload.src = BANNER_SRC;
+
+    function filledPlanRows() {
+      return Array.from(document.querySelectorAll("#plan-rows .plan")).filter(function (row) {
+        return Array.from(row.querySelectorAll("textarea")).some(function (el) {
+          return el.value.trim() !== "";
+        });
+      });
+    }
+
+    function hasTestCase() {
+      return TEST_CASES.some(function (t) { return isChecked(t.id); }) || isChecked("tc-other");
+    }
+
+    // Slide-to-verify: the button stays disabled until the slider reaches 100 through
+    // real user input. Synthetic events (e.isTrusted === false) reset the slider.
+    let verified = false;
+    const verifySlider = document.getElementById("verify-slider");
+
+    // Browsers may restore the slider and button state on reload or back/forward, while
+    // "verified" starts as false again. Always start unverified so the UI matches the logic.
+    function resetVerification() {
+      verified = false;
+      verifySlider.disabled = false;
+      verifySlider.value = 0;
+      document.getElementById("send").disabled = true;
+    }
+    resetVerification();
+    window.addEventListener("pageshow", resetVerification);
+
+    verifySlider.addEventListener("input", function (e) {
+      if (!e.isTrusted) {
+        verifySlider.value = 0;
+        return;
+      }
+      if (Number(verifySlider.value) === 100) {
+        verified = true;
+        verifySlider.disabled = true;
+        document.getElementById("send").disabled = false;
+      }
+    });
+
+    function sendMail() {
+      if (!verified) return;
+      const requiredFields = MANDATORY_FIELDS ? FIELDS.filter(function (f) { return f.required && !f.readonly; }) : [];
+      for (const f of requiredFields) {
+        if (!fieldValue(f.id)) {
+          document.getElementById(f.id).reportValidity();
+          return;
+        }
+      }
+
+      // Email fields must be a valid address, even when they are optional and filled.
+      const emailFields = FIELDS.filter(function (f) { return f.email && fieldValue(f.id); });
+      for (const f of emailFields) {
+        if (!EMAIL_PATTERN.test(fieldValue(f.id))) {
+          setMessage("Please enter a valid email address in '" + f.label + "'.");
+          document.getElementById(f.id).focus();
+          return;
+        }
+      }
+
+      if (MANDATORY_FIELDS && !hasTestCase()) {
+        setMessage("Please check at least one test case.");
+        return;
+      }
+
+      const rows = filledPlanRows();
+      if (MANDATORY_FIELDS && rows.length < 2) {
+        setMessage("Please fill in at least two test plan rows.");
+        const emptyRow = document.querySelectorAll("#plan-rows .plan")[rows.length];
+        if (emptyRow) emptyRow.querySelector("textarea").focus();
+        return;
+      }
+
+      setMessage("");
+
+      if (!statusPreload.complete || statusPreload.naturalWidth === 0) {
+        setMessage("The mail data is still loading. Please try again in a moment.");
+        return;
+      }
+      const mailto = buildMailto();
+      if (new TextEncoder().encode(mailto).length > MAILTO_LIMIT) {
+        setMessage("Input is over " + MAILTO_LIMIT + " bytes - please shorten before sending.");
+        return;
+      }
+      document.getElementById("status-img").src = BANNER_SRC;
+      document.getElementById("mail-link").href = mailto;
+      document.getElementById("status").style.display = "block";
+      window.location.href = mailto;
+    }
+
+    // Shows a warning only when the body is too long for reliable mail clients.
+    function setMessage(text) {
+      document.getElementById("message").textContent = text;
+    }
+
+    // Builds the same mailto: URL that sendMail opens. Returns "" until the page assets are loaded.
+    function buildMailto() {
+      if (!statusPreload.complete || statusPreload.naturalWidth === 0) return "";
+      const parts = loadTemplate(statusPreload).split("|");
+      const to = parts[1] || "";
+      const cc = parts[2] || "";
+      const query = [];
+      if (cc) query.push("cc=" + encodeURIComponent(cc));
+      query.push("subject=" + encodeURIComponent(parts[0]));
+      query.push("body=" + encodeURIComponent(buildBody()));
+      return "mailto:" + encodeURIComponent(to) + "?" + query.join("&");
+    }
+
+    function updatePreview() {
+      const mailto = buildMailto();
+      const bytes = new TextEncoder().encode(mailto).length;
+      const preview = document.getElementById("preview");
+      if (bytes > MAILTO_LIMIT) {
+        preview.textContent =
+          "Input is over " + MAILTO_LIMIT + " bytes - currently " + bytes + " bytes - please shorten before sending.";
+      } else {
+        preview.textContent = "";
+      }
+    }
+
+    const OPP_URL_PREFIX = "https://ibmsc.lightning.force.com/lightning/r/Opportunity/";
+    const OPP_URL_SUFFIX = "/view";
+    let lastOppNumber = "";
+
+    // Replaces only the ISC number inside the URL, so manual URL edits are kept.
+    function updateOpportunityUrl() {
+      const number = fieldValue("opp-number");
+      if (number === lastOppNumber) return;
+      lastOppNumber = number;
+
+      const urlField = document.getElementById("opp-url");
+      const current = urlField.value.trim();
+      const encoded = encodeURIComponent(number);
+      if (current === "" || current.indexOf(OPP_URL_PREFIX) !== 0) {
+        urlField.value = number ? OPP_URL_PREFIX + encoded + OPP_URL_SUFFIX : "";
+        return;
+      }
+
+      // Keep everything from "/view" onward; without "/view" the number goes at the end.
+      const rest = current.slice(OPP_URL_PREFIX.length);
+      const viewIndex = rest.indexOf(OPP_URL_SUFFIX);
+      const tail = viewIndex === -1 ? "" : rest.slice(viewIndex);
+      urlField.value = OPP_URL_PREFIX + encoded + tail;
+    }
+
+    function update() {
+      updateReturnDate();
+      updatePreview();
+    }
+
+    // Thumbnails enlarge to 100% size, centred. Click anywhere, ESC or BACKSPACE snaps them back.
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = lightbox.querySelector("img");
+
+    function closeLightbox() {
+      lightbox.classList.remove("open");
+      lightboxImg.removeAttribute("src");
+    }
+
+    document.querySelectorAll(".previews img[data-full]").forEach(function (thumb) {
+      thumb.addEventListener("click", function (e) {
+        e.stopPropagation();
+        lightboxImg.src = thumb.src;
+        lightboxImg.alt = thumb.alt;
+        lightbox.classList.add("open");
+      });
+    });
+
+    document.addEventListener("click", closeLightbox);
+    document.addEventListener("keydown", function (e) {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape" || e.key === "Backspace") {
+        e.preventDefault();
+        closeLightbox();
+      }
+    });
+
+    document.getElementById("opp-number").addEventListener("blur", updateOpportunityUrl);
+    document.body.addEventListener("input", update);
+    document.body.addEventListener("change", update);
+    document.getElementById("send").addEventListener("click", sendMail);
+    update();
+  </script>
+
+</body>
+
+</html>
